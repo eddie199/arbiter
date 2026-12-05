@@ -24,7 +24,7 @@ import { remove, removeSnapshot, unlink } from './commands/remove';
 import { autoPublish } from './autopublish';
 import { ADMIN_ENV, INVITE_ENV } from './hosted';
 import { invite } from './commands/invite';
-import { findRoot, readConfig, resolvePaths, rulesMovedLine, rulesName, takeRulesMoved } from './store';
+import { arbiterCommand, findRoot, readConfig, resolvePaths, rulesMovedLine, rulesName, takeRulesMoved } from './store';
 import { hookInstalled } from './hook';
 import { withLock } from './lock';
 
@@ -119,8 +119,10 @@ program
     const config = readConfig(resolvePaths(root));
     const rules = rulesName(resolvePaths(root));
     const theirs = steps.some((s) => s.file === 'DECISIONS.md' && s.note?.startsWith('yours')) && steps.some((s) => s.file === rules && s.outcome === 'created');
-    const handoff = !config?.onboarded ? checkinHandoff(theirs ? rulesMovedLine(rules) : undefined)
-      : theirs && !process.stdin.isTTY ? checkinHandoff(rulesMovedLine(rules), false) : '';
+    // The hand-off names a command for the agent to run, so it says the one this project has (npx arbiterdesign without a package.json).
+    const command = arbiterCommand(root);
+    const handoff = !config?.onboarded ? checkinHandoff(theirs ? rulesMovedLine(rules) : undefined, true, command)
+      : theirs && !process.stdin.isTTY ? checkinHandoff(rulesMovedLine(rules), false, command) : '';
     process.stdout.write('\n' + installReport(root, steps, { verbose: !!opts.verbose, closing: !handoff }) + handoff);
     if (opts.destination === 'git') {
       process.stdout.write([

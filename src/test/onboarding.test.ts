@@ -118,6 +118,11 @@ test("with Arbiter not in a package.json, everything the agent and the board run
   assert.doesNotMatch(skill.replace(/`npx arbiter` would fetch|names `npx arbiter`/g, ''), short, 'only the note itself names the short form');
   assert.doesNotMatch(fs.readFileSync(path.join(bare, '.claude', 'hooks', 'arbiter-board.cjs'), 'utf8'), short);
   assert.equal(liveBoard(resolvePaths(bare)).command, 'npx arbiterdesign');
+  // The files a person reads say it too, and so does install's hand-off, which the agent runs before it has read the skill.
+  assert.doesNotMatch(fs.readFileSync(path.join(bare, 'DECISIONS.md'), 'utf8'), short, 'the rules file header');
+  assert.doesNotMatch(fs.readFileSync(path.join(bare, '.arbiter', 'archive.md'), 'utf8'), short, 'the archive header');
+  assert.match(checkinHandoff(undefined, true, 'npx arbiterdesign'), /Save their answer: npx arbiterdesign setup --checkin feature/);
+  assert.doesNotMatch(checkinHandoff(undefined, true, 'npx arbiterdesign'), short, "install's hand-off");
 
   // Cursor gets the same in its command file.
   const cursor = tmp();
@@ -132,4 +137,5 @@ test("with Arbiter not in a package.json, everything the agent and the board run
   assert.doesNotMatch(jsSkill, /npx arbiterdesign /);
   assert.match(jsSkill, /npx arbiter rules --pending --json/);
   assert.equal(liveBoard(resolvePaths(js)).command, 'npx arbiter');
+  assert.match(fs.readFileSync(path.join(js, 'DECISIONS.md'), 'utf8'), /Add entries with `npx arbiter record`\./);
 });

@@ -136,6 +136,12 @@ export async function init(opts: InitOptions = {}): Promise<Step[]> {
       steps.push({ file: 'arbiter.json', outcome: 'unchanged' });
     }
 
+    // ── Local dev dependency ─────────────────────────────────────────────
+    // First, so every file written next (the rules file's header included) can say how this project runs
+    // Arbiter: `npx arbiter` only once it's in package.json. Reported in its place, after the files.
+    const install: Step = opts.skipInstall ? { file: 'package.json', outcome: 'skipped', note: '--skip-install' } : installSelf(root);
+    const command = arbiterCommand(root);
+
     // ── The rules file — never overwritten once it exists ────────────────
     // Resolved again: arbiter.json may only now say where the rules go.
     const rules = { ...paths, decisions: path.join(root, rulesFile) };
@@ -161,14 +167,9 @@ export async function init(opts: InitOptions = {}): Promise<Step[]> {
     if (fs.existsSync(paths.archive)) {
       steps.push({ file: '.arbiter/archive.md', outcome: 'unchanged' });
     } else {
-      fs.writeFileSync(paths.archive, archiveHeader(rulesFile));
+      fs.writeFileSync(paths.archive, archiveHeader(rulesFile, command));
       steps.push({ file: '.arbiter/archive.md', outcome: 'created' });
     }
-
-    // ── Local dev dependency ─────────────────────────────────────────────
-    // First, so what's written next can say how this project runs Arbiter: `npx arbiter` only once it's in package.json.
-    const install: Step = opts.skipInstall ? { file: 'package.json', outcome: 'skipped', note: '--skip-install' } : installSelf(root);
-    const command = arbiterCommand(root);
 
     // ── Skill file ───────────────────────────────────────────────────────
     const skill = skillFor(client, rulesFile, command);
@@ -302,9 +303,10 @@ export function installReport(root: string, steps: Step[], opts: { verbose?: boo
  * Install's closing lines when an agent ran it: nobody at the terminal saw anything, so the agent says
  * it in chat, in the same words a person at the terminal gets. The check-in question, when it's still
  * unanswered, goes on its own: bundled with review questions it got dismissed with them and came back
- * on every /arbiter. `rulesNote`: the project had its own DECISIONS.md.
+ * on every /arbiter. `rulesNote`: the project had its own DECISIONS.md. `command`: how this project runs
+ * Arbiter, since the agent runs what this says before it has read the skill.
  */
-export function checkinHandoff(rulesNote?: string, askQuestion = true): string {
+export function checkinHandoff(rulesNote?: string, askQuestion = true, command = 'npx arbiter'): string {
   const w = Math.max(...CHECKINS.map((c) => c.length));
   const say = ['Arbiter is installed.', ...(rulesNote ? [rulesNote] : []), ...(askQuestion ? [`One question before you start: ${CHECKIN_QUESTION[0].toLowerCase()}${CHECKIN_QUESTION.slice(1)}`] : [])].join(' ');
   return [
@@ -315,7 +317,7 @@ export function checkinHandoff(rulesNote?: string, askQuestion = true): string {
       ? [
           'Then ask it as one pick-one question on its own:',
           ...CHECKIN_OPTIONS.map((o) => `  ${o.mode.padEnd(w)}  ${o.label}. ${o.detail}`),
-          'Save their answer: npx arbiter setup --checkin feature (or quiet, or every). No answer means feature.',
+          `Save their answer: ${command} setup --checkin feature (or quiet, or every). No answer means feature.`,
         ]
       : []),
     `Then: "You're set. Start a new session and build as usual. When you're ready to review what you've built, type /arbiter."`,
