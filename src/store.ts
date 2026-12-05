@@ -252,7 +252,7 @@ export function writeActive(paths: Paths, decisions: Decision[], cap: number = A
   if (before.trim() && !isRulesFile(before) && rulesName(paths) !== RULES_FILE) {
     throw new Error(`arbiter.json names ${rulesName(paths)} as the rules file, but it isn't one Arbiter wrote, so nothing was written to it. Point "decisions" in arbiter.json at a new file name.`);
   }
-  writeAtomic(paths.decisions, formatActive(decisions, cap, notesOf(before)));
+  writeAtomic(paths.decisions, formatActive(decisions, cap, notesOf(before), arbiterCommand(paths.root)));
 }
 
 export function readArchive(paths: Paths): Decision[] {
@@ -264,7 +264,7 @@ export function readArchive(paths: Paths): Decision[] {
 export function appendArchive(paths: Paths, d: Decision): void {
   fs.mkdirSync(paths.archiveDir, { recursive: true });
   const exists = fs.existsSync(paths.archive);
-  const prefix = exists ? '\n' : archiveHeader(rulesName(paths)) + '\n';
+  const prefix = exists ? '\n' : archiveHeader(rulesName(paths), arbiterCommand(paths.root)) + '\n';
   fs.appendFileSync(paths.archive, prefix + formatEntry(d));
 }
 
@@ -275,7 +275,7 @@ export function appendArchive(paths: Paths, d: Decision): void {
  */
 export function writeArchive(paths: Paths, decisions: Decision[]): void {
   fs.mkdirSync(paths.archiveDir, { recursive: true });
-  writeAtomic(paths.archive, archiveHeader(rulesName(paths)) + '\n' + decisions.map(formatEntry).join('\n'));
+  writeAtomic(paths.archive, archiveHeader(rulesName(paths), arbiterCommand(paths.root)) + '\n' + decisions.map(formatEntry).join('\n'));
 }
 
 export function readPending(paths: Paths): Decision[] {
@@ -286,7 +286,7 @@ export function readPending(paths: Paths): Decision[] {
 /** Rewrites pending.md in full. */
 export function writePending(paths: Paths, decisions: Decision[]): void {
   fs.mkdirSync(paths.archiveDir, { recursive: true });
-  writeAtomic(paths.pending, pendingHeader(rulesName(paths)) + '\n' + decisions.map(formatEntry).join('\n'));
+  writeAtomic(paths.pending, pendingHeader(rulesName(paths), arbiterCommand(paths.root)) + '\n' + decisions.map(formatEntry).join('\n'));
 }
 
 /** Next P- id. Pending ids are never reused within the file but may repeat once it empties. */

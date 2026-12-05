@@ -172,6 +172,12 @@ test("a file with no notes is written exactly as before, and an older header isn
   const old = plain.replace(/Add entries with `npx arbiter record`\..*$/m, 'Add entries with `npx arbiter record`. Edit by hand if you must — the format round-trips.');
   assert.notEqual(old, plain);
   assert.deepEqual(notesOf(old), { top: '', bottom: '' });
+  // Where Arbiter isn't in a package.json, the header names the full command. Still the header, not a note.
+  const full = formatActive([], 40, undefined, 'npx arbiterdesign');
+  assert.match(full, /^Add entries with `npx arbiterdesign record`\. Edit by hand/m);
+  assert.doesNotMatch(full, /npx arbiter /);
+  assert.deepEqual(notesOf(full), { top: '', bottom: '' });
+  assert.ok(isRulesFile(full));
 });
 
 test("a 0.1.9 project whose own DECISIONS.md was never moved: the first rule moves the rules out, and the agent is pointed there", () => {
