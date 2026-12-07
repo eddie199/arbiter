@@ -194,9 +194,12 @@ function complete(p: Partial<Decision>): Decision {
 const HEADER_TITLE = '# Decisions';
 const HEADER_COUNT = /^Active design rules for this project/;
 /** The header's last line starts this way in every version, so a rewrite finds where it ends. */
-const HEADER_LAST = 'Add entries with `npx arbiter record`.';
+const headerLast = (command: string) => `Add entries with \`${command} record\`.`;
+/** As any version wrote it: with the short command, or the full name where Arbiter isn't in a package.json. */
+const HEADER_LAST = /^Add entries with `npx arbiter(?:design)? record`\./;
 
-export function activeHeader(count: number, cap: number): string {
+/** `command`: how this project runs Arbiter, `npx arbiter` or `npx arbiterdesign` (see store's arbiterCommand). */
+export function activeHeader(count: number, cap: number, command = 'npx arbiter'): string {
   return [
     HEADER_TITLE,
     '',
@@ -207,7 +210,7 @@ export function activeHeader(count: number, cap: number): string {
     'what lost, and why; `Trigger` is the case that prompted it. Superseded rules drop out of',
     'here and stay in `.arbiter/archive.md`.',
     '',
-    `${HEADER_LAST} Edit by hand if you must: the format round-trips, and notes of your own are kept.`,
+    `${headerLast(command)} Edit by hand if you must: the format round-trips, and notes of your own are kept.`,
     '',
   ].join('\n');
 }
@@ -235,7 +238,7 @@ const DIMENSION_HEADING = new RegExp(`^## (${Object.values(DIMENSION_LABELS).joi
 const ANY_HEADING = /^#{1,6} /;
 /** The lines of Arbiter's header, as every version wrote them. Written fresh, so never kept as notes. */
 const HEADER_LINES = new Set(activeHeader(0, 0).split('\n').filter((l) => l.trim()));
-const isHeaderLine = (l: string) => HEADER_LINES.has(l) || HEADER_COUNT.test(l) || l.startsWith(HEADER_LAST);
+const isHeaderLine = (l: string) => HEADER_LINES.has(l) || HEADER_COUNT.test(l) || HEADER_LAST.test(l);
 
 /**
  * What a person wrote in the rules file, so a rewrite can put it back word for word. It reads the file
@@ -302,30 +305,30 @@ export function notesOf(md: string): Notes {
 }
 
 /** The rules file as written: header, notes above the rules, the rules, notes below. No notes: as it always was. */
-export function formatActive(decisions: Decision[], cap: number, notes: Notes = { top: '', bottom: '' }): string {
-  return activeHeader(decisions.length, cap)
+export function formatActive(decisions: Decision[], cap: number, notes: Notes = { top: '', bottom: '' }, command = 'npx arbiter'): string {
+  return activeHeader(decisions.length, cap, command)
     + (notes.top ? '\n' + notes.top + '\n' : '')
     + '\n' + formatGrouped(decisions)
     + (notes.bottom ? (decisions.length ? '\n' : '') + notes.bottom + '\n' : '');
 }
 
-export function archiveHeader(rules = 'DECISIONS.md'): string {
+export function archiveHeader(rules = 'DECISIONS.md', command = 'npx arbiter'): string {
   return [
     '# Decision archive',
     '',
     'Every decision ever recorded, in order. A decision you changed your mind about is superseded,',
-    'never rewritten; only `npx arbiter remove` takes an entry out, for a record of something that',
+    `never rewritten; only \`${command} remove\` takes an entry out, for a record of something that`,
     `never happened. Active rules live in \`${rules}\`; this file is for traceability and is never`,
     'loaded into agent context.',
     '',
   ].join('\n');
 }
 
-export function pendingHeader(rules = 'DECISIONS.md'): string {
+export function pendingHeader(rules = 'DECISIONS.md', command = 'npx arbiter'): string {
   return [
     '# Pending decisions',
     '',
-    'Queued by the agent, not yet judged. Review with `npx arbiter review` or `/arbiter` in chat.',
+    `Queued by the agent, not yet judged. Review with \`${command} review\` or \`/arbiter\` in chat.`,
     `Judged entries move to \`.arbiter/archive.md\` (and \`${rules}\` if made a rule); skipped`,
     'entries are dropped. Nothing here is in agent context.',
     '',
